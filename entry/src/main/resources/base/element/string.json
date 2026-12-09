@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "智能宿舍联动规则编排主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "宿联工坊主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "宿联工坊"
+    }
+  ]
+}
