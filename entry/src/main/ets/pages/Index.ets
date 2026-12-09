@@ -223,24 +223,59 @@ struct Index {
   }
 
   @Builder
-  envRow(label: string, unit: string, value: number, min: number, max: number, step: number,
-    field: string) {
+  envRowTemp() {
     Row() {
-      Text(label + '  ' + value.toString() + unit)
+      Text('温度  ' + this.temperature.toString() + '℃')
         .fontSize(14)
         .width(110)
         .fontColor('#1F2937')
-      Slider({ value: value, min: min, max: max, step: step, style: SliderStyle.OutSet })
+      Slider({ value: this.temperature, min: 16, max: 38, step: 1, style: SliderStyle.OutSet })
         .layoutWeight(1)
         .selectedColor('#3B82F6')
         .onChange((v: number, mode: SliderChangeMode) => {
-          if (field === 'temperature') {
-            this.temperature = Math.round(v);
-          } else if (field === 'humidity') {
-            this.humidity = Math.round(v);
-          } else {
-            this.light = Math.round(v);
+          this.temperature = Math.round(v);
+          if (mode === SliderChangeMode.End) {
+            this.persist();
           }
+        })
+    }
+    .width('100%')
+    .padding({ top: 4, bottom: 4 })
+  }
+
+  @Builder
+  envRowHumidity() {
+    Row() {
+      Text('湿度  ' + this.humidity.toString() + '%')
+        .fontSize(14)
+        .width(110)
+        .fontColor('#1F2937')
+      Slider({ value: this.humidity, min: 10, max: 95, step: 1, style: SliderStyle.OutSet })
+        .layoutWeight(1)
+        .selectedColor('#3B82F6')
+        .onChange((v: number, mode: SliderChangeMode) => {
+          this.humidity = Math.round(v);
+          if (mode === SliderChangeMode.End) {
+            this.persist();
+          }
+        })
+    }
+    .width('100%')
+    .padding({ top: 4, bottom: 4 })
+  }
+
+  @Builder
+  envRowLight() {
+    Row() {
+      Text('光照  ' + this.light.toString() + 'lx')
+        .fontSize(14)
+        .width(110)
+        .fontColor('#1F2937')
+      Slider({ value: this.light, min: 0, max: 1200, step: 10, style: SliderStyle.OutSet })
+        .layoutWeight(1)
+        .selectedColor('#3B82F6')
+        .onChange((v: number, mode: SliderChangeMode) => {
+          this.light = Math.round(v);
           if (mode === SliderChangeMode.End) {
             this.persist();
           }
@@ -345,9 +380,9 @@ struct Index {
           }
           .width('100%')
 
-          this.envRow('温度', '℃', this.temperature, 16, 38, 1, 'temperature')
-          this.envRow('湿度', '%', this.humidity, 10, 95, 1, 'humidity')
-          this.envRow('光照', 'lx', this.light, 0, 1200, 10, 'light')
+          this.envRowTemp()
+          this.envRowHumidity()
+          this.envRowLight()
           Row() {
             Text('宿舍有人')
               .fontSize(14)

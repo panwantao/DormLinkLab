@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { Device, Environment, ExecutionLog, Rule, Scenario } from './Types';
+import { Action, Condition, Device, Environment, ExecutionLog, Rule, Scenario } from './Types';
 import { MockData } from './MockData';
 
 /**
@@ -78,25 +78,100 @@ export class AppStore {
     try {
       const snap: StoreSnapshot = JSON.parse(text) as StoreSnapshot;
       if (snap.devices !== undefined) {
-        this.devices = snap.devices;
+        this.devices = AppStore.reviveDevices(snap.devices);
       }
       if (snap.rules !== undefined) {
-        this.rules = snap.rules;
+        this.rules = AppStore.reviveRules(snap.rules);
       }
       if (snap.scenarios !== undefined) {
-        this.scenarios = snap.scenarios;
+        this.scenarios = AppStore.reviveScenarios(snap.scenarios);
       }
       if (snap.environment !== undefined) {
-        this.environment = snap.environment;
+        this.environment = AppStore.reviveEnv(snap.environment);
       }
       if (snap.logs !== undefined) {
-        this.logs = snap.logs;
+        this.logs = AppStore.reviveLogs(snap.logs);
       }
       this.orderSeed = snap.orderSeed === undefined ? this.rules.length : snap.orderSeed;
     } catch (err) {
       console.error('存档解析失败，按首次启动处理：' + JSON.stringify(err));
       this.devices = [];
     }
+  }
+
+  /**
+   * JSON.parse 出来的只是“长得像 Device 的普通对象”，原型上的 copy() 之类方法全丢了。
+   * 所以读档之后必须逐条还原成真正的类实例，否则一执行联动就会报 is not callable。
+   */
+  private static reviveEnv(raw: Environment): Environment {
+    return new Environment(raw.temperature, raw.humidity, raw.light, raw.presence);
+  }
+
+  private static reviveDevices(list: Device[]): Device[] {
+    const out: Device[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const raw: Device = list[i];
+      const d: Device = new Device(raw.id, raw.name, raw.type);
+      d.power = raw.power === true;
+      d.level = Number(raw.level);
+      d.temperature = Number(raw.temperature);
+      d.openRatio = Number(raw.openRatio);
+      out.push(d);
+    }
+    return out;
+  }
+
+  private static reviveRules(list: Rule[]): Rule[] {
+    const out: Rule[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const raw: Rule = list[i];
+      const r: Rule = new Rule(raw.id, raw.name);
+      r.enabled = raw.enabled !== false;
+      r.priority = Number(raw.priority);
+      r.logic = raw.logic;
+      r.order = Number(raw.order);
+      const conds: Condition[] = [];
+      for (let j = 0; j < raw.conditions.length; j++) {
+        const c: Condition = raw.conditions[j];
+        conds.push(new Condition(c.field, c.op, Number(c.value)));
+      }
+      r.conditions = conds;
+      const acts: Action[] = [];
+      for (let k = 0; k < raw.actions.length; k++) {
+        const a: Action = raw.actions[k];
+        acts.push(new Action(a.deviceId, a.attr, Number(a.value)));
+      }
+      r.actions = acts;
+      out.push(r);
+    }
+    return out;
+  }
+
+  private static reviveScenarios(list: Scenario[]): Scenario[] {
+    const out: Scenario[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const raw: Scenario = list[i];
+      out.push(new Scenario(raw.id, raw.name, AppStore.reviveEnv(raw.environment)));
+    }
+    return out;
+  }
+
+  private static reviveLogs(list: ExecutionLog[]): ExecutionLog[] {
+    const out: ExecutionLog[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const raw: ExecutionLog = list[i];
+      const log: ExecutionLog = new ExecutionLog();
+      log.seq = Number(raw.seq);
+      log.ruleId = raw.ruleId;
+      log.ruleName = raw.ruleName;
+      log.priority = Number(raw.priority);
+      log.conditionText = raw.conditionText;
+      log.actionText = raw.actionText;
+      log.changeText = raw.changeText;
+      log.time = raw.time;
+      out.push(log);
+    }
+    return out;
   }
 
   private toJson(): string {
